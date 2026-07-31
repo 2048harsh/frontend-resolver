@@ -1,13 +1,22 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Login</title>
+  <meta charset="UTF-8">
+  <title>Login - FinRec System</title>
 </head>
 <body>
   <h2>Login</h2>
   <form id="loginForm">
-    <input type="text" id="username" placeholder="Username" required />
-    <input type="password" id="password" placeholder="Password" required />
+    <div>
+      <label>Username:</label>
+      <input type="text" id="username" required value="testuser" />
+    </div>
+    <br/>
+    <div>
+      <label>Password:</label>
+      <input type="password" id="password" required value="Password123!" />
+    </div>
+    <br/>
     <button type="submit">Login</button>
   </form>
 

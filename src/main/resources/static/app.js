@@ -1,30 +1,133 @@
-// Navigate between pages
-function navigate(page) {
-  window.location.href = page;
+let CONFIG = null;
+
+// Initialize config on page load
+async function initializeConfig() {
+  try {
+    const response = await fetch('/config.json');
+    if (!response.ok) {
+      throw new Error('Failed to load config: ' + response.status);
+    }
+    CONFIG = await response.json();
+    console.log('✓ Config loaded successfully:', CONFIG);
+    return true;
+  } catch (error) {
+    console.error('✗ Configuration load error:', error);
+    alert('Unable to load server configuration. Please ensure frontend-resolver (port 8081) is running.');
+    return false;
+  }
 }
 
-// Handle login
-document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const res = await fetch("/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      username: document.getElementById("username").value,
-      password: document.getElementById("password").value,
-    }),
-  });
-  const data = await res.json();
-  localStorage.setItem("token", data.token);
-  window.location.href = "homepage.html";
+// Global initialization
+document.addEventListener('DOMContentLoaded', async () => {
+  const configLoaded = await initializeConfig();
+  if (!configLoaded) return;
+
+  const loginForm = document.getElementById("loginForm");
+  if (loginForm) {
+    loginForm.addEventListener("submit", handleLogin);
+  }
 });
 
-// Load page data from backend
-async function loadPageData(endpoint) {
+// Handle Login Submission
+async function handleLogin(e) {
+  e.preventDefault();
+
+  if (!CONFIG) {
+    alert("Configuration not initialized.");
+    return;
+  }
+
+  const usernameInput = document.getElementById("username").value;
+  const passwordInput = document.getElementById("password").value;
+
+  try {
+    const response = await fetch(CONFIG.endpoints.login, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: usernameInput, password: passwordInput }),
+    });
+
+    if (response.status === 401 || response.status === 400) {
+      alert("Invalid credentials. Please try again.");
+      return;
+    }
+
+    if (!response.ok) {
+      alert("Login failed with status: " + response.status);
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!data.access_token) {
+      alert("Login failed: Response did not include access_token.");
+      return;
+    }
+
+    // Save token in browser session
+    localStorage.setItem("token", data.access_token);
+    localStorage.setItem("tokenType", data.token_type || "Bearer");
+    
+    console.log("✓ Login successful, JWT saved.");
+    
+    // Redirect to homepage
+    window.location.href = "home.html";
+    
+  } catch (error) {
+    console.error("Login request error:", error);
+    alert("Network error during login: " + error.message);
+  }
+}
+
+// Navigation helper
+async function navigateTo(pageUrl, endpointName) {
   const token = localStorage.getItem("token");
-  const res = await fetch(endpoint, {
-    headers: { "Authorization": "Bearer " + token }
-  });
-  const data = await res.json();
-  document.getElementById("content").innerText = JSON.stringify(data, null, 2);
+  if (!token) {
+    alert("Session expired. Please log in.");
+    window.location.href = "index.html";
+    return;
+  }
+  try {
+      // 2. Call the Gateway to authorize the request and get required initial data
+      // Example endpoint: 'http://localhost:8083/api/v1/accounts/me'
+      const targetUrl = CONFIG.endpoints.get(endpointName);
+
+      const response = await fetch(targetUrl, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      // 3. Handle Unauthorized or Forbidden responses from Gateway/Authz
+      if (response.status === 401 || response.status === 403) {
+        alert("Unauthorized: You do not have permission to access this page.");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Server returned status: ${response.status}`);
+      }
+
+      // 4. Extract data returned by downstream service (optional)
+      const data = await response.json();
+      console.log("Pre-navigation data loaded successfully:", data);
+
+      // Store required page data in sessionStorage if the destination page needs it
+      sessionStorage.setItem("pageData", JSON.stringify(data));
+
+      // 5. Authorization successful -> Perform Navigation
+      window.location.href = pageUrl;
+
+    } catch (error) {
+      console.error("Navigation authorization error:", error);
+      alert("Authorization check failed or gateway unreachable.");
+    }
+}
+
+// Logout helper
+function logout() {
+  localStorage.clear();
+  window.location.href = "index.html";
 }
