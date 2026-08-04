@@ -1,35 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <title>Homepage - FinRec System</title>
+	<meta charset="UTF-8">
+	<title>Homepage - FinRec System</title>
 </head>
+
 <body>
-  <h2>Welcome to FinRec Portal</h2>
-  <p id="userStatus">Checking authentication status...</p>
+	<h2>Welcome to FinRec Portal</h2>
+	<p id="userStatus">Checking authentication status...</p>
 
-  <div>
-    <h3>Available Services:</h3>
-    <button onclick="navigateTo('entity-master.html', 'entityMaster')">Entity Master</button>
-    <button onclick="navigateTo('account-master.html', 'accountMaster')">Account Master</button>
-    <button onclick="navigateTo('manual-recon.html', 'manualRecon')">Manual Recon</button>
-  </div>
+	<div>
+		<h3>Available Services:</h3>
+		<button onclick="navigateTo('entity-master.html', 'entityMaster')">Entity Master</button>
+		<button onclick="navigateTo('account-master.html', 'accountMaster')">Account Master</button>
+		<button onclick="navigateTo('manual-recon.html', 'manualRecon')">Manual Recon</button>
+	</div>
 
-  <br/><br/>
-  <button onclick="logout()">Logout</button>
+	<br /><br />
+	<button onclick="logout()">Logout</button>
 
-  <script src="app.js"></script>
-  <script>
-    // Simple session guard on home page load
-    document.addEventListener("DOMContentLoaded", () => {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        alert("No token found. Redirecting to login...");
-        window.location.href = "index.html";
-      } else {
-        document.getElementById("userStatus").innerText = "Logged in successfully!";
-      }
-    });
-  </script>
+	<script src="app.js"></script>
+	<script>
+		// Simple session guard on home page load
+		document.addEventListener("DOMContentLoaded", () => {
+			const token = localStorage.getItem("token");
+			if (!token) {
+				alert("No token found. Redirecting to login...");
+				window.location.href = "index.html";
+			} else {
+				document.getElementById("userStatus").innerText = "Logged in successfully!";
+			}
+		});
+	</script>
 </body>
+
 </html>
